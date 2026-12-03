@@ -58,7 +58,7 @@
     <link rel="prev" title="Research" href="research.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-    <meta name="docbuild:last-update" content="Oct 08, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 03, 2026"/>
   </head>
   
   
@@ -195,6 +195,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="sensors/index.html">Sensors</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="sensors/raycast_sensor.html">RayCast Sensor</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sensors/rgbd_camera.html">RGB-D Camera</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sensors/tactile_sensor.html">Tactile Sensor</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="scene.html">Scene</a></li>
@@ -544,13 +545,63 @@ document.write(`
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">play</span> <span class="pre">--checkpoint-file</span> <span class="pre">latest</span></code> to load the last checkpoint of the newest
+local run. Contribution by &#64;Kaweees.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">GridPatternCfg.offset</span></code> to shift the ray grid in frame-local XY.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GridPatternCfg.resolution</span></code> accepts a per-axis <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y)</span></code> tuple.</p></li>
+<li><p>Added a <code class="docutils literal notranslate"><span class="pre">cu126</span></code> extra (<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--extra</span> <span class="pre">cu126</span></code>) that installs torch built for
+CUDA 12.6, for machines whose NVIDIA driver is older than 580. It does not include
+kernels for Blackwell GPUs.</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">SimulationCfg.graph_conditional</span></code> to toggle MuJoCo Warp’s CUDA graph
 conditional nodes, which require CUDA 12.4 or newer.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">SimulationCfg.nccdmax</span></code> to set the number of convex collision detection
+contacts allocated per world separately from <code class="docutils literal notranslate"><span class="pre">nconmax</span></code>. Contribution by
+&#64;bd-pmorais.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RslRlBaseRunnerCfg.logger</span></code> accepts the import path of an
+<code class="docutils literal notranslate"><span class="pre">rsl_rl.utils.LogWriter</span></code> subclass, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;my_pkg.writers:MyLogWriter&quot;</span></code>.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">RewardManager.term_rewards</span></code> and <code class="docutils literal notranslate"><span class="pre">RewardManager.get_term()</span></code> for the
+per-term reward vector from the last step <a class="extlink-issue reference external" href="https://github.com/mujocolab/mjlab/issues/1223">#1223</a>.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">MjlabOnPolicyRunner.get_export_metadata()</span></code> so custom runners can add
+fields to the exported ONNX metadata by overriding it, and
+<code class="docutils literal notranslate"><span class="pre">MjlabOnPolicyRunner.export_onnx_on_save</span></code> to export ONNX on every checkpoint.
+The velocity, manipulation and tracking runners now share this export path.</p></li>
+<li><p>The Unitree G1 model limits ankle roll and pitch jointly, with fixed tendons that
+model the coupled mechanical stops of the push-rod ankle.</p></li>
 </ul>
 </section>
 <section id="changed">
 <h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">demo</span></code> downloads its checkpoint and motion from a GitHub release instead of
+Google Cloud Storage.</p></li>
+<li><p>Upgraded MuJoCo and MuJoCo Warp to 4.0.1. mjlab now depends on <code class="docutils literal notranslate"><span class="pre">mujoco-core</span></code>
+instead of <code class="docutils literal notranslate"><span class="pre">mujoco</span></code>. To upgrade an existing environment, run
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--reinstall-package</span> <span class="pre">mujoco-core</span></code>: removing <code class="docutils literal notranslate"><span class="pre">mujoco</span></code> deletes files that
+<code class="docutils literal notranslate"><span class="pre">mujoco-core</span></code> shares with it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">requires_model_fields</span></code> no longer takes <code class="docutils literal notranslate"><span class="pre">recompute</span></code>: the event manager infers
+which derived constants to recompute from the listed fields, using MuJoCo Warp’s
+<code class="docutils literal notranslate"><span class="pre">set_const</span></code> groups. <code class="docutils literal notranslate"><span class="pre">RecomputeLevel</span></code> is removed, and
+<code class="docutils literal notranslate"><span class="pre">sim.recompute_constants()</span></code> takes <code class="docutils literal notranslate"><span class="pre">mujoco_warp.SetConstGroup</span></code> flags.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dr.geom_size</span></code> now recomputes broadphase bounds with <code class="docutils literal notranslate"><span class="pre">set_const</span></code> after the event
+fires. Calling it directly no longer updates <code class="docutils literal notranslate"><span class="pre">geom_rbound</span></code> and <code class="docutils literal notranslate"><span class="pre">geom_aabb</span></code>.</p></li>
+<li><p>Regex keys in <code class="docutils literal notranslate"><span class="pre">init_state.joint_pos</span></code>/<code class="docutils literal notranslate"><span class="pre">joint_vel</span></code>, <code class="docutils literal notranslate"><span class="pre">posture_target</span></code> and spec
+config <code class="docutils literal notranslate"><span class="pre">*_names_expr</span></code> fields now match whole names, so <code class="docutils literal notranslate"><span class="pre">&quot;joint1&quot;</span></code> no longer
+matches <code class="docutils literal notranslate"><span class="pre">joint10</span></code>. Keys in <code class="docutils literal notranslate"><span class="pre">joint_pos</span></code>, <code class="docutils literal notranslate"><span class="pre">joint_vel</span></code> or <code class="docutils literal notranslate"><span class="pre">posture_target</span></code> that
+match no joint now raise. Contribution by &#64;saikishor.</p></li>
+<li><p>Tracking body velocity rewards rotate the reference by the anchor yaw offset and
+are renamed from <code class="docutils literal notranslate"><span class="pre">motion_global_body_*</span></code> to <code class="docutils literal notranslate"><span class="pre">motion_relative_body_*</span></code>.</p></li>
+<li><p>Heightfield terrains now lay hfield rows along y and columns along x, as MuJoCo
+expects. Non-square sub-terrains are no longer stretched with flat patches off the
+terrain; square ones are mirrored across x=y for a given seed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PinholeCameraPatternCfg</span></code> rays now follow MuJoCo’s image layout (row 0 at the top,
+through pixel centers), matching <code class="docutils literal notranslate"><span class="pre">CameraSensor</span></code>. Previously the image was flipped.</p></li>
+<li><p>Bumped <code class="docutils literal notranslate"><span class="pre">mujoco</span></code> and <code class="docutils literal notranslate"><span class="pre">mujoco-warp</span></code> from 3.11 to 3.16 and raised the
+<code class="docutils literal notranslate"><span class="pre">warp-lang</span></code> floor to 1.15.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BuiltinDcMotorActuatorCfg</span></code> PID gains are now in torque space, following
+MuJoCo 3.14. VELOCITY mode requires <code class="docutils literal notranslate"><span class="pre">damping</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">stiffness</span> <span class="pre">=</span> <span class="pre">0</span></code>, and
+VOLTAGE mode rejects <code class="docutils literal notranslate"><span class="pre">voltage_limit</span></code> and <code class="docutils literal notranslate"><span class="pre">slew_rate</span></code>.</p></li>
+<li><p>Task runners upload exported ONNX policies through the log writer instead of
+<code class="docutils literal notranslate"><span class="pre">wandb.save</span></code>, and name the run in the ONNX metadata after the log directory.</p></li>
 <li><p>Bumped <code class="docutils literal notranslate"><span class="pre">rsl-rl-lib</span></code> from 5.5.0 to 5.5.1. This removes the need for capping
 <code class="docutils literal notranslate"><span class="pre">wandb</span></code> below 0.29.</p></li>
 <li><p>Bumped <code class="docutils literal notranslate"><span class="pre">rsl-rl-lib</span></code> from 5.4.2 to 5.5.0. This update removes the <code class="docutils literal notranslate"><span class="pre">logger_type</span></code>
@@ -561,6 +612,69 @@ attribute of the <code class="docutils literal notranslate"><span class="pre">rs
 <section id="fixed">
 <h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">project_points()</span></code> now keeps the leading dimension for a batch of one and
+returns unbatched projections without an extra dimension.</p></li>
+<li><p>YAM RGB and depth cube-lifting tasks now use separate experiment directories,
+<code class="docutils literal notranslate"><span class="pre">yam_lift_cube_rgb</span></code> and <code class="docutils literal notranslate"><span class="pre">yam_lift_cube_depth</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">EntityData.gravity_vec_w</span></code> now initializes from normalized model gravity, so
+orientation observations, rewards, and terminations respect tilted gravity
+<a class="extlink-issue reference external" href="https://github.com/mujocolab/mjlab/issues/1318">#1318</a>.</p></li>
+<li><p>Domain randomization of body poses, centers of mass, masses and <code class="docutils literal notranslate"><span class="pre">qpos0</span></code> now keeps
+equality constraint anchors (<code class="docutils literal notranslate"><span class="pre">eq_data</span></code>) and tracking camera and light references
+per world. Previously every world used world 0’s values.</p></li>
+<li><p>Randomizing <code class="docutils literal notranslate"><span class="pre">geom_size</span></code>, <code class="docutils literal notranslate"><span class="pre">geom_pos</span></code>, <code class="docutils literal notranslate"><span class="pre">geom_quat</span></code> or <code class="docutils literal notranslate"><span class="pre">site_pos</span></code> in models
+with spatial tendons now recomputes tendon rest lengths and inverse weights, and
+randomizing <code class="docutils literal notranslate"><span class="pre">site_pos</span></code> or <code class="docutils literal notranslate"><span class="pre">site_quat</span></code> with site transmission actuators now
+recomputes <code class="docutils literal notranslate"><span class="pre">actuator_acc0</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dr.cam_pos</span></code>, <code class="docutils literal notranslate"><span class="pre">dr.cam_quat</span></code>, <code class="docutils literal notranslate"><span class="pre">dr.light_pos</span></code> and <code class="docutils literal notranslate"><span class="pre">dr.light_dir</span></code> now update
+tracking cameras and lights, and viewers show them at each world’s pose.</p></li>
+<li><p>DR terms that list <code class="docutils literal notranslate"><span class="pre">jnt_pos</span></code> or <code class="docutils literal notranslate"><span class="pre">jnt_axis</span></code> in <code class="docutils literal notranslate"><span class="pre">requires_model_fields</span></code> now
+recompute the derived inertia constants.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BuiltinPdActuator</span></code> now sends position and velocity targets to the right
+elements when <code class="docutils literal notranslate"><span class="pre">EntityCfg.sort_actuators=True</span></code>. Contribution by &#64;saikishor.</p></li>
+<li><p>Observations no longer read sensor data cached before the <code class="docutils literal notranslate"><span class="pre">forward()</span></code> at the
+end of <code class="docutils literal notranslate"><span class="pre">step()</span></code>, which made contact observations depend on whether another
+environment reset that step. The simulation now invalidates sensor caches
+whenever its data changes. Reported by &#64;Chr0mium24 in <a class="extlink-issue reference external" href="https://github.com/mujocolab/mjlab/issues/1309">#1309</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">export-scene</span></code> no longer deletes a non-empty <code class="docutils literal notranslate"><span class="pre">--output-dir</span></code>. Pass
+<code class="docutils literal notranslate"><span class="pre">--overwrite</span> <span class="pre">True</span></code> to replace a previous export. Contribution by &#64;saikishor.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">upright</span></code> now uses the root body when <code class="docutils literal notranslate"><span class="pre">asset_cfg</span></code> selects no bodies, instead
+of raising a shape error on multi-body entities. Contribution by &#64;yunyv.</p></li>
+<li><p>Delayed position actuators now hold the post-reset joint positions until the
+first action arrives, instead of driving toward 0 for their first <code class="docutils literal notranslate"><span class="pre">lag</span></code>
+physics steps after every reset. Targets set during the reset are kept.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">posture</span></code> and <code class="docutils literal notranslate"><span class="pre">variable_posture</span></code> now pair each joint with its own <code class="docutils literal notranslate"><span class="pre">std</span></code> when
+<code class="docutils literal notranslate"><span class="pre">asset_cfg.preserve_order=True</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">apply_body_impulse</span></code> now applies <code class="docutils literal notranslate"><span class="pre">body_point_offset</span></code> in the body frame, as
+documented, instead of the body’s principal inertia frame.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">NoiseModelWithAdditiveBias</span></code> no longer crashes on the first reset when
+<code class="docutils literal notranslate"><span class="pre">bias_noise_cfg</span></code> has per-dimension (tuple) ranges.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">export-scene</span></code> and <code class="docutils literal notranslate"><span class="pre">Scene.write</span></code> once again copy entity mesh files into
+<code class="docutils literal notranslate"><span class="pre">assets/</span></code>. Exporting an asset_zoo robot wrote only <code class="docutils literal notranslate"><span class="pre">scene.xml</span></code>, which then
+failed to load.</p></li>
+<li><p>The cartpole <code class="docutils literal notranslate"><span class="pre">small_control</span></code> reward term now matches dm_control, which reaches 0
+at the control margin (<code class="docutils literal notranslate"><span class="pre">value_at_margin=0</span></code>) instead of 0.1.</p></li>
+<li><p>Partial environment resets now preserve untouched environments’ actuator delay
+histories, lag schedules, and control outputs in both explicit and automatic
+resets <a class="extlink-issue reference external" href="https://github.com/mujocolab/mjlab/issues/1216">#1216</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">VideoRecorder</span></code> now evaluates <code class="docutils literal notranslate"><span class="pre">episode_trigger</span></code> only at the start of an episode,
+so a recording no longer restarts mid-episode and overwrites the video.</p></li>
+<li><p>String-keyed <code class="docutils literal notranslate"><span class="pre">dr.geom_size</span></code> and isotropic <code class="docutils literal notranslate"><span class="pre">dr.pair_friction</span></code> ranges now
+post-process only the matched geoms and pairs, not the whole <code class="docutils literal notranslate"><span class="pre">asset_cfg</span></code> selection.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">joint_pos=None</span></code> now reads an entity’s own slots of the scene keyframe as float32.
+Previously it read the wrong slots in multi-entity scenes and returned float64.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Entity.write_mocap_pose_to_sim</span></code> no longer crashes with <code class="docutils literal notranslate"><span class="pre">env_ids=None</span></code> when
+there is more than one environment.</p></li>
+<li><p>The tracking <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> script no longer scores each episode’s last step,
+where the robot has already been auto-reset, which inflated the tracking errors.</p></li>
+<li><p>Multi-cube lifting rewards now read the target cube’s current position instead of
+the previous step’s.</p></li>
+<li><p>The viewer now resets recurrent policy hidden state for environments that terminate
+or time out. Previously it only reset the policy when the user pressed the reset
+button, so each auto-reset environment kept the previous episode’s memory <a class="extlink-issue reference external" href="https://github.com/mujocolab/mjlab/issues/1222">#1222</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--agent.wandb-tags</span></code> no longer drops tags with wandb 0.30. Tags were passed through
+the <code class="docutils literal notranslate"><span class="pre">WANDB_TAGS</span></code> env var, which wandb ignores once <code class="docutils literal notranslate"><span class="pre">wandb.setup()</span></code> has run, so
+runs were left untagged (the nightly benchmark filters on its <code class="docutils literal notranslate"><span class="pre">nightly</span></code> tag).</p></li>
 <li><p>Capped <code class="docutils literal notranslate"><span class="pre">wandb</span></code> below 0.29, which removed the <code class="docutils literal notranslate"><span class="pre">start_method</span></code> setting still passed
 by <code class="docutils literal notranslate"><span class="pre">rsl-rl-lib</span></code> and crashed training runs launched with <code class="docutils literal notranslate"><span class="pre">--logger</span> <span class="pre">wandb</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">distribution=&quot;gaussian&quot;</span></code> domain randomization now draws an independent value per
@@ -589,6 +703,9 @@ sharing a lag.</p></li>
 <li><p>Envs sampled by <code class="docutils literal notranslate"><span class="pre">rel_forward_envs</span></code> now keep their straight command. Previously,
 if an env was also sampled as a heading or world frame env, its yaw rate was
 replaced by a heading turn or its velocity by the world frame sample.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">MaterialCfg.geom_names_expr</span></code> now assigns the material to all matching unnamed
+geoms. Previously it looked up matched names via <code class="docutils literal notranslate"><span class="pre">spec.geom(name)</span></code>, which always
+returned the first unnamed geom and left any remaining unnamed geoms unchanged.</p></li>
 </ul>
 </section>
 </section>
@@ -1182,9 +1299,9 @@ damping (<code class="docutils literal notranslate"><span class="pre">f</span> <
 used by position and velocity actuators. Maps to <code class="docutils literal notranslate"><span class="pre">&lt;joint</span> <span class="pre">damping&gt;</span></code> for
 JOINT transmission and <code class="docutils literal notranslate"><span class="pre">&lt;tendon</span> <span class="pre">damping&gt;</span></code> for TENDON transmission.
 Defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code> (preserves the XML value).</p></li>
-<li><p>Added <code class="xref py py-class docutils literal notranslate"><span class="pre">RecorderManager</span></code> for logging observations,
+<li><p>Added <a class="reference internal" href="api/managers.html#mjlab.managers.RecorderManager" title="mjlab.managers.RecorderManager"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecorderManager</span></code></a> for logging observations,
 actions, or arbitrary environment data during rollouts. Implement a
-<code class="xref py py-class docutils literal notranslate"><span class="pre">RecorderTerm</span></code> subclass and register it in the
+<a class="reference internal" href="api/managers.html#mjlab.managers.RecorderTerm" title="mjlab.managers.RecorderTerm"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecorderTerm</span></code></a> subclass and register it in the
 <code class="docutils literal notranslate"><span class="pre">recorders</span></code> dict on <code class="docutils literal notranslate"><span class="pre">ManagerBasedRlEnvCfg</span></code>. The manager provides
 <code class="docutils literal notranslate"><span class="pre">record_pre_reset</span></code>, <code class="docutils literal notranslate"><span class="pre">record_post_reset</span></code>, and <code class="docutils literal notranslate"><span class="pre">record_post_step</span></code>
 lifecycle hooks with no opinion on how data is stored.</p></li>
@@ -1784,7 +1901,7 @@ By The mjlab Developers
   
   <div class="footer-item">
     <p class="last-updated">
-  Last updated on Oct 08, 2026.
+  Last updated on Dec 03, 2026.
   <br/>
 </p>
   </div>
